@@ -25,7 +25,10 @@ public final class SpeechRecognizer: @unchecked Sendable {
         if loadedModel == model, whisper != nil { return }
         whisper = nil
         logger.info("Loading \(model, privacy: .public)")
-        whisper = try await WhisperKit(model: model, verbose: false, logLevel: .error)
+        // `load: true`: without it WhisperKit loads lazily inside the first
+        // transcription, and the stretches transcribed in parallel all start
+        // loading at once. That race crashed Atrium on a 30-minute call.
+        whisper = try await WhisperKit(model: model, verbose: false, logLevel: .error, load: true)
         loadedModel = model
     }
 
@@ -52,6 +55,9 @@ public final class SpeechRecognizer: @unchecked Sendable {
         // Each stretch is already known to hold sound; let Whisper decide
         // what was said rather than skip it as silence.
         options.noSpeechThreshold = nil
+        // WhisperKit's default of 16 at once overran CoreML on a 30-minute
+        // call ("Timeout occurred while computing the asynchronous prediction").
+        options.concurrentWorkerCount = 4
 
         var utterances: [Utterance] = []
         let batchSize = 16
@@ -61,7 +67,16 @@ public final class SpeechRecognizer: @unchecked Sendable {
                 audioArrays: batch.map { Array(samples[$0]) }, decodeOptions: options)
             for (region, result) in zip(batch, results) {
                 let offset = Double(region.lowerBound) / Double(WhisperKit.sampleRate)
-                for segment in try result.get().flatMap(\.segments) {
+                let segments: [TranscriptionSegment]
+                do {
+                    segments = try result.get().flatMap(\.segments)
+                } catch {
+                    // Retried alone: one failed stretch must not lose the call.
+                    logger.error("Retrying the stretch at \(offset)s: \(error.localizedDescription)")
+                    segments = try await whisper.transcribe(audioArray: Array(samples[region]),
+                                                            decodeOptions: options).flatMap(\.segments)
+                }
+                for segment in segments {
                     let text = Self.clean(segment.text)
                     guard !text.isEmpty else { continue }
                     // Whisper retries at a higher temperature only when its
