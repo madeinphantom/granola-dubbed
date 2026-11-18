@@ -57,6 +57,22 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     private var isMenuOpen = false
 
+    /// Whether the menu bar icon can be seen. When the menu bar is full,
+    /// macOS hides the newest icons behind the notch without telling the app.
+    var isIconVisible: Bool {
+        item.isVisible && (item.button?.window?.occlusionState.contains(.visible) ?? false)
+    }
+
+    /// Opens the menu under its icon, or at the pointer when the icon is hidden.
+    func show() {
+        if isIconVisible {
+            item.button?.performClick(nil)
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+            menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        }
+    }
+
     func menuWillOpen(_ menu: NSMenu) {
         isMenuOpen = true
         rebuild()
