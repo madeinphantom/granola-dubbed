@@ -34,12 +34,25 @@ final class AppController {
         return false
     }
 
-    func toggle() {
+    /// Every press is logged with where it came from, so a recording that
+    /// "did not happen" can be traced: `log show --predicate 'subsystem == "app.atrium"'`.
+    func toggle(from source: String) {
         switch recording {
-        case .idle: Task { await start() }
-        case .recording: stop()
-        case .starting: break
+        case .idle:
+            logger.notice("Record pressed (\(source, privacy: .public)): starting")
+            Task { await start() }
+        case .recording:
+            logger.notice("Record pressed (\(source, privacy: .public)): stopping")
+            stop()
+        case .starting:
+            logger.notice("Record pressed (\(source, privacy: .public)) while starting: ignored")
         }
+    }
+
+    /// Heard on start and stop, because the menu bar icon can be hidden by the notch.
+    private var chimes = false
+    private func chime(_ name: String) {
+        if chimes { NSSound(named: NSSound.Name(name))?.play() }
     }
 
     /// Returns the call's folder, or nil if recording could not start.
@@ -50,6 +63,7 @@ final class AppController {
         onChange()
 
         if let problem = await Permissions.check() {
+            logger.error("Not recording: missing \(String(describing: problem), privacy: .public) permission")
             recording = .idle
             onChange()
             if showingErrors { Permissions.explain(problem) }
@@ -60,6 +74,9 @@ final class AppController {
         do {
             try recorder.start()
             recording = .recording(recorder, since: Date())
+            logger.notice("Recording into \(recorder.directory.lastPathComponent, privacy: .public)")
+            chimes = showingErrors
+            chime("Tink")
             onChange()
             return recorder.directory
         } catch {
@@ -76,6 +93,8 @@ final class AppController {
         recording = .idle
         do {
             lastStats = try recorder.stop()
+            logger.notice("Recording stopped: \(recorder.directory.lastPathComponent, privacy: .public)")
+            chime("Pop")
             enqueue(recorder.directory)
         } catch {
             logger.error("Could not save: \(error.localizedDescription)")

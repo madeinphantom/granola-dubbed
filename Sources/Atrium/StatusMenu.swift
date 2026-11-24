@@ -1,4 +1,5 @@
 import AppKit
+import OSLog
 import AtriumCore
 import Carbon.HIToolbox
 
@@ -22,7 +23,14 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         item.menu = menu
         item.button?.toolTip = "Atrium — record a call (\(Self.shortcutLabel))"
         hotKey = GlobalHotKey(keyCode: kVK_ANSI_R, modifiers: controlKey | optionKey | cmdKey) { [weak self] in
-            Task { @MainActor in self?.controller.toggle() }
+            Task { @MainActor in self?.controller.toggle(from: "shortcut") }
+        }
+        if hotKey == nil {
+            Logger(subsystem: "app.atrium", category: "StatusMenu").error("Could not register \(Self.shortcutLabel, privacy: .public)")
+            DispatchQueue.main.async {
+                AppController.alert("\(Self.shortcutLabel) is not available",
+                                    "Another app may be using it. Start and stop recording from the Atrium menu.")
+            }
         }
         controller.onChange = { [weak self] in self?.refresh() }
         refresh()
@@ -146,7 +154,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         return entry
     }
 
-    @objc private func toggleRecording() { controller.toggle() }
+    @objc private func toggleRecording() { controller.toggle(from: "menu") }
 
     @objc private func openTranscript(_ sender: NSMenuItem) {
         guard let folder = sender.representedObject as? URL else { return }
