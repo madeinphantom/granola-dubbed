@@ -122,6 +122,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         add("Open Recordings Folder", action: #selector(openFolder))
+        add("Open at Login", action: #selector(toggleLoginItem)).state = LoginItem.isEnabled ? .on : .off
         add("Quit Atrium", action: #selector(quit))
     }
 
@@ -165,6 +166,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         guard let folder = sender.representedObject as? URL else { return }
         controller.enqueue(folder)
     }
+
+    @objc private func toggleLoginItem() { LoginItem.set(!LoginItem.isEnabled) }
 
     @objc private func openFolder() {
         let root = SessionStore.root

@@ -83,7 +83,7 @@ public final class SpeechRecognizer: @unchecked Sendable {
                     // confident pass failed. On ringtones and line noise that
                     // retry is where "you" and "Thank you." come from.
                     guard segment.temperature == 0 else {
-                        logger.info("Dropped a guessed segment at \(offset + Double(segment.start))s")
+                        logger.notice("Dropped a guessed segment at \(offset + Double(segment.start), privacy: .public)s (temperature \(segment.temperature, privacy: .public)): \(text, privacy: .public)")
                         continue
                     }
                     let words = (segment.words ?? []).compactMap { word -> Word? in
@@ -93,7 +93,7 @@ public final class SpeechRecognizer: @unchecked Sendable {
                                                           probability: Double(word.probability))
                     }
                     guard !Self.isStockPhrase(text, words: words) else {
-                        logger.info("Dropped a stock phrase at \(offset + Double(segment.start))s")
+                        logger.notice("Dropped a stock phrase at \(offset + Double(segment.start), privacy: .public)s: \(text, privacy: .public)")
                         continue
                     }
                     utterances.append(Utterance(speaker: speaker, start: offset + Double(segment.start),

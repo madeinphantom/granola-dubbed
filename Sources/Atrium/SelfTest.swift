@@ -36,6 +36,8 @@ enum SelfTest {
         var stats: RecordingStats?
         var toneWindows: [ToneAnalysis]
         var transcriptMarkdown: String
+        /// Reported, not checked: turning it off is the user's choice.
+        var openAtLogin = LoginItem.isEnabled
     }
 
     static func run(controller: AppController, reportURL: URL) async {

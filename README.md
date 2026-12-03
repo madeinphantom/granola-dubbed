@@ -9,9 +9,12 @@ Your track is "Me", the call's track is "Them".
 
 ## Use
 
-Atrium lives in the menu bar. Press **⌃⌥⌘R** (or use the menu) to start and
-stop recording. Transcription runs when you stop; the Whisper model
-(`openai_whisper-large-v3_turbo`, about 1 GB) downloads on first use.
+Atrium lives in the menu bar and opens at login (turn that off in its menu).
+Press **⌃⌥⌘R** (or use the menu) to start and stop recording: a Tink means
+it is recording, a Pop that it stopped. Opening Atrium again shows its menu,
+even when a full menu bar hides its icon behind the notch. Transcription runs
+when you stop; the Whisper model (`openai_whisper-large-v3_turbo`, about
+1 GB) downloads on first use.
 
 Each call gets its own folder, named after what was said, holding two files
 with the same name:
@@ -130,3 +133,19 @@ it.
 - Everyone on the far side of the call is one speaker, "Them".
 - Not notarized. A downloaded build needs
   `xattr -dr com.apple.quarantine /Applications/Atrium.app` before it opens.
+
+## Troubleshooting
+
+Every press of record, every permission problem and every line the
+transcriber drops as noise is logged:
+
+```bash
+/usr/bin/log show --predicate 'subsystem == "app.atrium"' --last 1d
+```
+
+(`/usr/bin/log`: in zsh, `log` is a different built-in command.)
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+

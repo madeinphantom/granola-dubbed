@@ -89,8 +89,11 @@ jobs:
              Settings › Privacy & Security › **Screen & System Audio Recording**
              and reopen it.
 
-          Press ⌃⌥⌘R to start and stop recording. The Whisper model (about 1 GB)
-          downloads on first use.
+          Atrium lives in the menu bar and opens at login. Press ⌃⌥⌘R to start
+          and stop recording (a Tink when it starts, a Pop when it stops). Each
+          call is saved to ~/Documents/Atrium as one .mp4 and one transcript,
+          named after what was said. The Whisper model (about 1 GB) downloads
+          on first use.
 
           ## Known limits
 

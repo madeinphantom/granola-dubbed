@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { await SelfTest.run(controller: controller, reportURL: reportURL) }
             return
         }
+        LoginItem.enableOnFirstLaunch()
         let statusMenu = StatusMenu(controller: controller)
         self.statusMenu = statusMenu
         // Opened by hand with the icon hidden, Atrium would look dead.
